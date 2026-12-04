@@ -19,7 +19,8 @@ export function normalizeAmount(value: string): FieldResult<number> {
     return fail({ field: 'amount', code: 'INVALID_AMOUNT', message: `'${shown}' is not a valid amount` });
   }
 
-  const amount = Number(text.replace(/,/g, ''));
+  // `|| 0` turns '-0' / '-0.00' into a plain 0 rather than JavaScript's negative zero.
+  const amount = Number(text.replace(/,/g, '')) || 0;
   if (amount < 0) {
     return {
       value: amount,

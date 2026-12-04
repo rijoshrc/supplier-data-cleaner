@@ -5,11 +5,16 @@ export function cleanText(value: string | undefined | null): string {
   return (value ?? '').trim().replace(/\s+/g, ' ');
 }
 
-/** Upper-cases the first letter of each word and lower-cases the rest: ' acme  CORP ' -> 'Acme Corp'. */
+/**
+ * Upper-cases the first letter of each word and lower-cases the rest: ' acme  CORP ' -> 'Acme Corp'.
+ * A letter whose upper case is more than one character ('ß' -> 'SS', 'ᾀ' -> 'ἈΙ') is left as it is,
+ * so title-casing an already title-cased name never changes it.
+ */
 export function toTitleCase(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/(^|[\s\-/&(.])(\p{L})/gu, (_match, separator: string, letter: string) => separator + letter.toUpperCase());
+  return value.toLowerCase().replace(/(^|[\s\-/&(.])(\p{L})/gu, (_match, separator: string, letter: string) => {
+    const upper = letter.toUpperCase();
+    return separator + ([...upper].length === 1 ? upper : letter);
+  });
 }
 
 export function normalizeOrderId(value: string): FieldResult<string> {

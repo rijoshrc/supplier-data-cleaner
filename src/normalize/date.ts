@@ -6,13 +6,24 @@ const ISO_DATE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
 /** DD/MM/YYYY (day first), also accepting '-' or '.' as separators. */
 const DAY_FIRST_DATE = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/;
 
-/** True when year/month/day name a real calendar date (rejects month 13, Feb 30, etc.). */
+/** Gregorian leap year: every 4th year, except centuries, except every 400th year. */
+export function isLeapYear(year: number): boolean {
+  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+}
+
+const DAYS_IN_MONTH = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/**
+ * True when year/month/day name a real calendar date (rejects month 13, Feb 30, etc.).
+ * Checked arithmetically rather than with `Date`, which maps years 0-99 to 1900-1999.
+ */
 export function isValidCalendarDate(year: number, month: number, day: number): boolean {
-  if (month < 1 || month > 12 || day < 1) return false;
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
-  );
+  if (day < 1) return false;
+  // Stryker disable next-line ConditionalExpression,LogicalOperator: kept for clarity; such months
+  // have no DAYS_IN_MONTH entry, so the comparison below rejects them anyway.
+  if (month < 1 || month > 12) return false;
+  const daysInMonth = month === 2 && isLeapYear(year) ? 29 : DAYS_IN_MONTH[month - 1]!;
+  return day <= daysInMonth;
 }
 
 function toIso(year: number, month: number, day: number): string {

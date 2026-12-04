@@ -56,6 +56,7 @@ export function normalizeOrder(record: RawOrderRecord): NormalizedOrder {
  */
 function rowKey(order: NormalizedOrder): string {
   return JSON.stringify(
+    // Stryker disable next-line MethodExpression: upper- or lower-casing gives the same matches.
     ORDER_COLUMNS.map((column) => order[column] ?? cleanText(order.raw[column]).toLowerCase()),
   );
 }
@@ -67,12 +68,13 @@ function rowKey(order: NormalizedOrder): string {
  */
 export function flagDuplicates(orders: NormalizedOrder[]): NormalizedOrder[] {
   const firstLineByRow = new Map<string, number>();
-  const firstLineByOrderId = new Map<string, number>();
+  // Rows without an order ID are never stored here, so looking up null always finds nothing.
+  const firstLineByOrderId = new Map<string | null, number>();
 
   for (const order of orders) {
     const key = rowKey(order);
     const sameRowLine = firstLineByRow.get(key);
-    const sameIdLine = order.order_id === null ? undefined : firstLineByOrderId.get(order.order_id);
+    const sameIdLine = firstLineByOrderId.get(order.order_id);
 
     if (sameRowLine !== undefined) {
       order.issues.push({

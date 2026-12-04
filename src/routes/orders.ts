@@ -14,6 +14,7 @@ export function ordersRouter(store: OrderStore): Router {
   const router = Router();
 
   /** Rows that passed every check, normalized. */
+  // Stryker disable next-line StringLiteral: Express treats '' and '/' as the same route.
   router.get('/', (_req, res) => {
     const orders = store.clean().map(toCleanOrder);
     res.json({ count: orders.length, orders });

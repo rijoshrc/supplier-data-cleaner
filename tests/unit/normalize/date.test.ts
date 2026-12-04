@@ -1,5 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { isValidCalendarDate, normalizeDate } from '../../../src/normalize/date.js';
+import { isLeapYear, isValidCalendarDate, normalizeDate } from '../../../src/normalize/date.js';
+
+describe('isLeapYear', () => {
+  it.each([2024, 2028, 2000, 1600, 0])('%i is a leap year', (year) => {
+    expect(isLeapYear(year)).toBe(true);
+  });
+
+  it.each([2023, 2026, 1900, 2100, 1])('%i is not a leap year', (year) => {
+    expect(isLeapYear(year)).toBe(false);
+  });
+});
+
+describe('isValidCalendarDate: last day of every month', () => {
+  // [month, last valid day] in a non-leap year
+  it.each([
+    [1, 31], [2, 28], [3, 31], [4, 30], [5, 31], [6, 30],
+    [7, 31], [8, 31], [9, 30], [10, 31], [11, 30], [12, 31],
+  ])('month %i has %i days', (month, lastDay) => {
+    expect(isValidCalendarDate(2026, month, lastDay)).toBe(true);
+    expect(isValidCalendarDate(2026, month, lastDay + 1)).toBe(false);
+  });
+
+  it('February has 29 days only in leap years', () => {
+    expect(isValidCalendarDate(2024, 2, 29)).toBe(true);
+    expect(isValidCalendarDate(2024, 2, 30)).toBe(false);
+    expect(isValidCalendarDate(2026, 2, 29)).toBe(false);
+  });
+
+  it('a leap year only changes February', () => {
+    expect(isValidCalendarDate(2024, 1, 31)).toBe(true);
+    expect(isValidCalendarDate(2024, 3, 30)).toBe(true);
+    expect(isValidCalendarDate(2024, 4, 31)).toBe(false);
+    expect(isValidCalendarDate(2024, 1, 32)).toBe(false);
+  });
+});
 
 describe('isValidCalendarDate', () => {
   it.each([
@@ -38,6 +72,8 @@ describe('normalizeDate', () => {
       ['02-11-2026', '2026-11-02'],
       ['02.11.2026', '2026-11-02'],
       ['29/02/2024', '2024-02-29'],
+      ['0050-01-01', '0050-01-01'], // years below 1000 keep their leading zeros
+      ['01/01/0999', '0999-01-01'],
     ])('normalizes %j to %j', (input, expected) => {
       expect(normalizeDate(input)).toEqual({ value: expected });
     });
@@ -71,6 +107,15 @@ describe('normalizeDate', () => {
       '2026-11-02T10:00:00Z',
       'not a date',
       'abc',
+      // junk before or after an otherwise valid date
+      'x2026-11-02',
+      '12026-11-02', // five-digit year
+      '2026-11-02x',
+      '2026-11-022',
+      'x02/11/2026',
+      '102/11/2026',
+      '02/11/2026x',
+      '02/11/20261',
     ])('rejects %j', (input) => {
       expect(normalizeDate(input)).toEqual({
         value: null,

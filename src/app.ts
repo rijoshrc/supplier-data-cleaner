@@ -25,7 +25,8 @@ export function createApp(store: OrderStore): Express {
 
   const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     // Client errors (e.g. a malformed JSON body) carry a 4xx status and a safe message from Express.
-    const status = Number(err?.status ?? err?.statusCode);
+    // Express only calls this with a truthy error, so property access is safe.
+    const status = Number(err.status ?? err.statusCode);
     if (status >= 400 && status < 500) {
       res.status(status).json({ error: err.expose ? err.message : 'Bad request' });
       return;

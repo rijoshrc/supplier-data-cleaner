@@ -213,6 +213,34 @@ describe('error handling', () => {
     expect(res.body).toEqual({ error: 'Bad request' });
   });
 
+  it.each([
+    [500, 'statusCode'],
+    [503, 'statusCode'],
+    [302, 'statusCode'],
+    [200, 'status'],
+    [399, 'status'],
+  ])('treats an error carrying %i (%s) as an internal 500', async (code, property) => {
+    const store = new OrderStore([]);
+    vi.spyOn(store, 'clean').mockImplementation(() => {
+      throw Object.assign(new Error('internal detail'), { [property]: code, expose: true });
+    });
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const res = await request(createApp(store)).get('/orders');
+    expect(res.status).toBe(500);
+    expect(res.body).toEqual({ error: 'Internal server error' });
+    expect(consoleError).toHaveBeenCalledOnce();
+  });
+
+  it.each([400, 404, 499])('passes a %i client error through with its exposed message', async (code) => {
+    const store = new OrderStore([]);
+    vi.spyOn(store, 'clean').mockImplementation(() => {
+      throw Object.assign(new Error('safe message'), { status: code, expose: true });
+    });
+    const res = await request(createApp(store)).get('/orders');
+    expect(res.status).toBe(code);
+    expect(res.body).toEqual({ error: 'safe message' });
+  });
+
   it('treats a thrown non-Error value as a 500', async () => {
     const store = new OrderStore([]);
     vi.spyOn(store, 'all').mockImplementation(() => {

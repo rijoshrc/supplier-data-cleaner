@@ -31,9 +31,20 @@ describe('toTitleCase', () => {
     ['élan ltd', 'Élan Ltd'],
     ['3m company', '3m Company'],
     ['', ''],
+    ['ßtrasse', 'ßtrasse'], // 'ß' upper-cases to 'SS': left alone
+    ['ᾀ', 'ᾀ'], // upper-cases to two characters: left alone
+    ['straße gmbh', 'Straße Gmbh'],
   ])('turns %j into %j', (input, expected) => {
     expect(toTitleCase(input)).toBe(expected);
   });
+
+  it.each(['acme corp', 'ßtrasse', 'ᾀ', 'İstanbul ltd', 'ǆungla', 'ﬁrst co'])(
+    'gives the same result when applied twice to %j',
+    (input) => {
+      const once = toTitleCase(input);
+      expect(toTitleCase(once)).toBe(once);
+    },
+  );
 });
 
 describe('normalizeOrderId', () => {

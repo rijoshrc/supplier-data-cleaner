@@ -211,6 +211,7 @@ Tests use [Vitest](https://vitest.dev/) and [supertest](https://github.com/ladjs
 npm test                # run all tests once
 npm run test:watch      # re-run on every save
 npm run test:coverage   # run with a coverage report (fails below 95%)
+npm run test:mutation   # code mutation testing with Stryker (a few minutes)
 npm run typecheck       # type-check the app and the tests
 ```
 
@@ -223,6 +224,36 @@ The coverage report is printed in the terminal and written to `coverage/index.ht
 | `tests/unit/validate/`    | Row validation and duplicate detection                    |
 | `tests/unit/services/`    | Order store and summary                                   |
 | `tests/api/`              | HTTP endpoints, 404s and error handling                   |
+| `tests/mutation/`         | CSV data mutation and fuzz tests (see below)              |
+
+### Mutation testing
+
+Two kinds of mutation testing check that the tests themselves are strong, not just that they run
+every line.
+
+**CSV data mutation** (`npm run test:data-mutation`, also part of `npm test`) changes the input data:
+
+- `tests/mutation/csvDataMutation.test.ts` takes the sample file and applies one deliberate change at
+  a time. Breaking changes (blanking a field, corrupting a value, duplicating a row, adding or
+  removing a cell) must flag that row with the exact issue and leave every other row alone.
+  Cosmetic changes (padding, letter case, `1,500`, other date formats) and file-level changes
+  (CRLF, BOM, quoting, column order, extra columns, blank lines) must change nothing.
+- `tests/mutation/csvFuzz.test.ts` uses [fast-check](https://fast-check.dev/) to generate thousands of
+  random and half-broken CSV files and checks rules that must always hold: no crash, no row dropped,
+  original values kept, clean rows fully valid, summary totals add up, results independent of line
+  endings and quoting, repeats flagged, and output that is stable when fed back in. On failure it
+  prints the smallest CSV that breaks the rule and a seed to replay it.
+
+**Code mutation** (`npm run test:mutation`) uses [StrykerJS](https://stryker-mutator.io/) to make
+small changes to the source (flip `<` to `<=`, delete a condition, empty a string...) and re-runs the
+tests. Each change the tests fail to notice "survives" and points at behaviour no test pins down.
+It takes a couple of minutes; the HTML report is written to `reports/mutation/index.html`, and the
+run fails if the score drops below 80%. A few lines carry a `// Stryker disable` comment where a
+change cannot alter behaviour (for example `''` and `'/'` are the same Express route).
+
+Configuration is in `stryker.config.mjs`. It sets `tsconfigFile` to a missing file on purpose:
+Stryker's tsconfig rewriting needs TypeScript's JavaScript API, which TypeScript 7 no longer ships,
+and Vitest doesn't need it.
 
 ## Project structure
 
@@ -237,7 +268,7 @@ src/
   services/orderStore.ts  Holds the loaded orders in memory
   services/summary.ts     Builds the /summary response
   routes/                 /orders and /summary routes
-tests/                    Unit and API tests
+tests/                    Unit, API and mutation tests
 data/orders.csv           Sample data
 ```
 
@@ -251,4 +282,6 @@ data/orders.csv           Sample data
 | `npm test`              | Run tests                            |
 | `npm run test:watch`    | Run tests in watch mode              |
 | `npm run test:coverage` | Run tests with coverage              |
+| `npm run test:data-mutation` | Run only the CSV data mutation and fuzz tests |
+| `npm run test:mutation` | Run Stryker code mutation testing    |
 | `npm run typecheck`     | Type-check app and tests             |

@@ -34,10 +34,10 @@ describe('normalizeAmount', () => {
       expect(result.issue?.code).toBe('NEGATIVE_AMOUNT');
     });
 
-    it('does not report -0 as negative', () => {
-      const result = normalizeAmount('-0');
+    it.each(['-0', '-0.00', '-0,000'])('treats %j as a plain zero, not negative zero', (input) => {
+      const result = normalizeAmount(input);
       expect(result.issue).toBeUndefined();
-      expect(result.value === 0).toBe(true);
+      expect(Object.is(result.value, 0)).toBe(true); // toBe(0) would also accept -0
     });
   });
 

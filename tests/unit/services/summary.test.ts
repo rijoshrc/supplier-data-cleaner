@@ -100,15 +100,17 @@ describe('summarizeOrders', () => {
   });
 
   it('lists groups and currencies alphabetically', () => {
+    // Input deliberately out of order, so the test fails if sorting is removed.
     const summary = summarizeOrders([
       normalizedOrder({ supplier: 'Zeta', status: 'shipped', currency: 'USD' }),
-      normalizedOrder({ supplier: 'Alpha', status: 'cancelled', currency: 'EUR' }),
+      normalizedOrder({ supplier: 'Alpha', status: 'cancelled', currency: 'USD' }),
       normalizedOrder({ supplier: 'Mid', status: 'delivered', currency: 'INR' }),
       normalizedOrder({ supplier: 'Alpha', status: 'cancelled', currency: 'INR' }),
+      normalizedOrder({ supplier: 'Alpha', status: 'cancelled', currency: 'EUR' }),
     ]);
     expect(Object.keys(summary.bySupplier)).toEqual(['Alpha', 'Mid', 'Zeta']);
     expect(Object.keys(summary.byStatus)).toEqual(['cancelled', 'delivered', 'shipped']);
-    expect(Object.keys(summary.bySupplier.Alpha!.totals)).toEqual(['EUR', 'INR']);
+    expect(Object.keys(summary.bySupplier.Alpha!.totals)).toEqual(['EUR', 'INR', 'USD']);
   });
 
   it('counts each issue code once per flagged row, even if repeated on the row', () => {
