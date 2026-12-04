@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler, type Express } from 'express';
 import { ordersRouter } from './routes/orders.js';
+import { summaryRouter } from './routes/summary.js';
 import type { OrderStore } from './services/orderStore.js';
 
 /**
@@ -16,6 +17,7 @@ export function createApp(store: OrderStore): Express {
   });
 
   app.use('/orders', ordersRouter(store));
+  app.use('/summary', summaryRouter(store));
 
   app.use((req, res) => {
     res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
