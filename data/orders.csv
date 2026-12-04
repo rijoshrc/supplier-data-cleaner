@@ -1,0 +1,10 @@
+order_id,supplier,order_date,amount,currency,status
+1001,Acme Corp,2026-11-02,1200.50,INR,delivered
+1002, acme corp ,02/11/2026,"1,500",inr,Delivered
+1003,Globex,,800,USD,pending
+1004,Initech,2026-13-45,450,INR,shipped
+1005,Globex,2026-11-05,-200,INR,cancelled
+1006,,2026-11-06,300,INR,pending
+1001,Acme Corp,2026-11-02,1200.50,INR,delivered
+1007,Umbrella,2026-11-07,abc,INR,unknown
+1008,Initech,2026-11-08,999.99,EUR,SHIPPED
