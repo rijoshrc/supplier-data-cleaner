@@ -4,6 +4,9 @@
   "description": "Loads a supplier orders CSV, normalizes it, flags bad rows and exposes them over an Express API",
   "type": "module",
   "main": "dist/server.js",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
