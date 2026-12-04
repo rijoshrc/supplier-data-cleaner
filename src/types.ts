@@ -23,6 +23,8 @@ export interface RawOrderRecord {
   expectedCellCount: number;
   /** Cells beyond the header's columns, kept so no data is dropped. Empty for well-formed rows. */
   extraCells: string[];
+  /** Values of header columns other than the required ones (e.g. a 'notes' column). Absent when there are none. */
+  extraFields?: Record<string, string>;
 }
 
 export type IssueCode =
@@ -67,5 +69,7 @@ export interface NormalizedOrder {
   raw: RawOrder;
   /** Present only when the row had more cells than the header. */
   extraCells?: string[];
+  /** Present only when the CSV has columns beyond the required ones. */
+  extraFields?: Record<string, string>;
   issues: Issue[];
 }

@@ -44,6 +44,7 @@ export function normalizeOrder(record: RawOrderRecord): NormalizedOrder {
     status: status.value,
     raw,
     ...(record.extraCells.length > 0 ? { extraCells: record.extraCells } : {}),
+    ...(record.extraFields ? { extraFields: record.extraFields } : {}),
     issues,
   };
 }

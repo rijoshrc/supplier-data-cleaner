@@ -19,10 +19,13 @@ interface ParsedRecord {
  * Parses orders CSV text into raw rows. Values are kept exactly as written (no trimming or
  * conversion) so normalization can see and report the original. Columns are matched by header
  * name, so their order does not matter. Rows with too few cells get '' for the missing ones;
- * cells beyond the header are kept in `extraCells`. Nothing is dropped except blank lines.
+ * columns the header names beyond the required ones are kept in `extraFields`, and cells beyond
+ * the header in `extraCells`. Nothing is dropped except blank lines.
  */
 export function parseOrdersCsv(csvText: string): RawOrderRecord[] {
-  const [header, ...rows] = parse(csvText, {
+  // Use '\n' everywhere: csv-parse miscounts lines when a quoted value contains '\r\n', which
+  // would throw off the line number of every later row.
+  const [header, ...rows] = parse(csvText.replace(/\r\n?/g, '\n'), {
     bom: true,
     skip_empty_lines: true,
     relax_column_count: true,
@@ -42,16 +45,34 @@ export function parseOrdersCsv(csvText: string): RawOrderRecord[] {
   const columnIndex = Object.fromEntries(
     ORDER_COLUMNS.map((column) => [column, names.indexOf(column)]),
   ) as Record<(typeof ORDER_COLUMNS)[number], number>;
+  const otherColumns = names
+    .map((name, index) => ({ name, index }))
+    .filter(({ name }) => !(ORDER_COLUMNS as readonly string[]).includes(name));
 
-  return rows.map(({ record, info }) => ({
-    line: info.lines,
-    raw: Object.fromEntries(
-      ORDER_COLUMNS.map((column) => [column, record[columnIndex[column]] ?? '']),
-    ) as RawOrder,
-    cellCount: record.length,
-    expectedCellCount: names.length,
-    extraCells: record.slice(names.length),
-  }));
+  return rows.map(({ record, info }) => {
+    const extraFields = Object.fromEntries(
+      otherColumns.map(({ name, index }) => [name, record[index] ?? '']),
+    );
+    return {
+      line: startLine(record, info.lines),
+      raw: Object.fromEntries(
+        ORDER_COLUMNS.map((column) => [column, record[columnIndex[column]] ?? '']),
+      ) as RawOrder,
+      cellCount: record.length,
+      expectedCellCount: names.length,
+      extraCells: record.slice(names.length),
+      ...(otherColumns.length > 0 ? { extraFields } : {}),
+    };
+  });
+}
+
+/**
+ * csv-parse reports the line a record ends on. A quoted value can span several lines, so the
+ * record starts that many line breaks earlier.
+ */
+function startLine(record: string[], endLine: number): number {
+  const breaksInside = record.reduce((count, cell) => count + (cell.match(/\n/g)?.length ?? 0), 0);
+  return endLine - breaksInside;
 }
 
 /** Reads and parses an orders CSV file. */

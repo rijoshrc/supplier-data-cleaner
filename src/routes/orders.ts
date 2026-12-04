@@ -2,9 +2,12 @@ import { Router } from 'express';
 import type { OrderStore } from '../services/orderStore.js';
 import type { NormalizedOrder } from '../types.js';
 
-/** Clean rows are returned as plain normalized orders: their raw values and empty issue list add nothing. */
-function toCleanOrder({ line, order_id, supplier, order_date, amount, currency, status }: NormalizedOrder) {
-  return { line, order_id, supplier, order_date, amount, currency, status };
+/**
+ * Clean rows are returned as plain normalized orders: their raw values and empty issue list add
+ * nothing. Extra CSV columns are kept, so no data is lost.
+ */
+function toCleanOrder({ line, order_id, supplier, order_date, amount, currency, status, extraFields }: NormalizedOrder) {
+  return { line, order_id, supplier, order_date, amount, currency, status, ...(extraFields ? { extraFields } : {}) };
 }
 
 export function ordersRouter(store: OrderStore): Router {

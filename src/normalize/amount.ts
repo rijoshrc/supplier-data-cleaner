@@ -9,12 +9,14 @@ const AMOUNT = /^-?(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/;
  * A negative amount is still parsed (the value is kept) but is reported as NEGATIVE_AMOUNT.
  */
 export function normalizeAmount(value: string): FieldResult<number> {
-  const text = cleanText(value).replace(/\s/g, '');
-  if (text === '') {
+  const shown = cleanText(value);
+  if (shown === '') {
     return fail({ field: 'amount', code: 'MISSING_AMOUNT', message: 'Amount is missing' });
   }
+  // Spaces inside the number are ignored ('1 500' -> 1500), but messages show the value as written.
+  const text = shown.replace(/\s/g, '');
   if (!AMOUNT.test(text)) {
-    return fail({ field: 'amount', code: 'INVALID_AMOUNT', message: `'${text}' is not a valid amount` });
+    return fail({ field: 'amount', code: 'INVALID_AMOUNT', message: `'${shown}' is not a valid amount` });
   }
 
   const amount = Number(text.replace(/,/g, ''));
