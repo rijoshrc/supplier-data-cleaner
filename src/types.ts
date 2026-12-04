@@ -18,9 +18,15 @@ export interface RawOrderRecord {
   /** 1-based line number in the source file (the header is line 1). */
   line: number;
   raw: RawOrder;
+  /** How many cells the row had, and how many the header has. They differ for malformed rows. */
+  cellCount: number;
+  expectedCellCount: number;
+  /** Cells beyond the header's columns, kept so no data is dropped. Empty for well-formed rows. */
+  extraCells: string[];
 }
 
 export type IssueCode =
+  | 'COLUMN_COUNT_MISMATCH'
   | 'MISSING_ORDER_ID'
   | 'MISSING_SUPPLIER'
   | 'MISSING_DATE'
@@ -32,7 +38,8 @@ export type IssueCode =
   | 'INVALID_CURRENCY'
   | 'MISSING_STATUS'
   | 'INVALID_STATUS'
-  | 'DUPLICATE_ROW';
+  | 'DUPLICATE_ROW'
+  | 'DUPLICATE_ORDER_ID';
 
 /** One problem found on a row. A row can have several. */
 export interface Issue {
@@ -58,5 +65,7 @@ export interface NormalizedOrder {
   /** Lower-case status. */
   status: string | null;
   raw: RawOrder;
+  /** Present only when the row had more cells than the header. */
+  extraCells?: string[];
   issues: Issue[];
 }

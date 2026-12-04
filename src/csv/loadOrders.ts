@@ -11,36 +11,46 @@ export class CsvFormatError extends Error {
 }
 
 interface ParsedRecord {
-  record: Record<string, string | undefined>;
+  record: string[];
   info: { lines: number };
 }
 
 /**
  * Parses orders CSV text into raw rows. Values are kept exactly as written (no trimming or
- * conversion) so normalization can see and report the original. Rows with too few or too many
- * cells are kept; missing cells become empty strings.
+ * conversion) so normalization can see and report the original. Columns are matched by header
+ * name, so their order does not matter. Rows with too few cells get '' for the missing ones;
+ * cells beyond the header are kept in `extraCells`. Nothing is dropped except blank lines.
  */
 export function parseOrdersCsv(csvText: string): RawOrderRecord[] {
-  const parsed = parse(csvText, {
+  const [header, ...rows] = parse(csvText, {
     bom: true,
-    columns: (header: string[]) => {
-      const names = header.map((name) => name.trim().toLowerCase());
-      const missing = ORDER_COLUMNS.filter((column) => !names.includes(column));
-      if (missing.length > 0) {
-        throw new CsvFormatError(`CSV header is missing column(s): ${missing.join(', ')}`);
-      }
-      return names;
-    },
     skip_empty_lines: true,
     relax_column_count: true,
     info: true,
-  }) as ParsedRecord[];
+    // csv-parse's sync typings don't model the { record, info } shape that `info: true` returns.
+  }) as unknown as ParsedRecord[];
 
-  return parsed.map(({ record, info }) => ({
+  if (!header) {
+    throw new CsvFormatError('CSV is empty: expected a header row');
+  }
+
+  const names = header.record.map((name) => name.trim().toLowerCase());
+  const missing = ORDER_COLUMNS.filter((column) => !names.includes(column));
+  if (missing.length > 0) {
+    throw new CsvFormatError(`CSV header is missing column(s): ${missing.join(', ')}`);
+  }
+  const columnIndex = Object.fromEntries(
+    ORDER_COLUMNS.map((column) => [column, names.indexOf(column)]),
+  ) as Record<(typeof ORDER_COLUMNS)[number], number>;
+
+  return rows.map(({ record, info }) => ({
     line: info.lines,
     raw: Object.fromEntries(
-      ORDER_COLUMNS.map((column) => [column, record[column] ?? '']),
+      ORDER_COLUMNS.map((column) => [column, record[columnIndex[column]] ?? '']),
     ) as RawOrder,
+    cellCount: record.length,
+    expectedCellCount: names.length,
+    extraCells: record.slice(names.length),
   }));
 }
 
