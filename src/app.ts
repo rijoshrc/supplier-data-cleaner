@@ -1,10 +1,12 @@
-import express, { type Express } from 'express';
+import express, { type ErrorRequestHandler, type Express } from 'express';
+import { ordersRouter } from './routes/orders.js';
+import type { OrderStore } from './services/orderStore.js';
 
 /**
- * Builds the Express application without starting a server,
- * so it can be exercised directly by supertest in unit tests.
+ * Builds the Express application without starting a server. The store is passed in, so tests
+ * can build an app over any data without touching the filesystem.
  */
-export function createApp(): Express {
+export function createApp(store: OrderStore): Express {
   const app = express();
 
   app.use(express.json());
@@ -12,6 +14,18 @@ export function createApp(): Express {
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use('/orders', ordersRouter(store));
+
+  app.use((req, res) => {
+    res.status(404).json({ error: `Not found: ${req.method} ${req.path}` });
+  });
+
+  const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Internal server error' });
+  };
+  app.use(errorHandler);
 
   return app;
 }
